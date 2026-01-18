@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversor PDF - 100% Browser</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <style>
+        [data-theme="dark"] {
+            --bg-primary: #1a1a2e;
+            --bg-secondary: #16213e;
+            --text-primary: #eee;
+            --accent: #0f3460;
+        }
+        [data-theme="light"] {
+            --bg-primary: #f8f9fa;
+            --bg-secondary: #ffffff;
+            --text-primary: #212529;
+            --accent: #007bff;
+        }
+        [data-theme="purple"] {
+            --bg-primary: #2d1b69;
+            --bg-secondary: #3d2c8d;
+            --text-primary: #f0e7ff;
+            --accent: #7c3aed;
+        }
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+        .card-preview {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card-preview:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .sortable-ghost {
+            opacity: 0.4;
+        }
+        .drag-handle {
+            cursor: move;
+        }
+    </style>
+</head>
+<body class="min-h-screen" data-theme="dark">
+
+    <!-- Header -->
+    <header class="border-b border-gray-700 bg-opacity-90 backdrop-blur-sm sticky top-0 z-50" style="background-color: var(--bg-secondary);">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <h1 class="text-2xl font-bold">Conversor PDF</h1>
+                    <span class="text-xs bg-green-500 text-white px-2 py-1 rounded-full">100% Browser</span>
+                </div>
+
+                <!-- Theme Switcher -->
+                <div class="flex items-center space-x-2">
+                    <button onclick="changeTheme('light')" class="p-2 rounded hover:bg-gray-700" title="Tema Claro">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                        </svg>
+                    </button>
+                    <button onclick="changeTheme('dark')" class="p-2 rounded hover:bg-gray-700" title="Tema Escuro">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                        </svg>
+                    </button>
+                    <button onclick="changeTheme('purple')" class="p-2 rounded hover:bg-gray-700" title="Tema Roxo">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z" clip-rule="evenodd"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8 max-w-7xl">
+
+        <!-- Upload Section -->
+        <section class="mb-8">
+            <div class="border-2 border-dashed border-gray-600 rounded-lg p-8 text-center hover:border-blue-500 transition-colors" style="background-color: var(--bg-secondary);">
+                <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.webp,.pdf,.txt" multiple class="hidden">
+                <div class="flex flex-col items-center justify-center space-y-4">
+                    <svg class="w-16 h-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                    </svg>
+                    <div>
+                        <button onclick="document.getElementById('fileInput').click()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg transition-colors">
+                            Selecionar Arquivos
+                        </button>
+                        <p class="mt-2 text-sm text-gray-400">ou arraste e solte aqui</p>
+                    </div>
+                    <p class="text-xs text-gray-500">
+                        Suporta: JPG, PNG, WEBP, PDF, TXT
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Controls Section -->
+        <section id="controlsSection" class="mb-8 hidden">
+            <div class="rounded-lg p-6" style="background-color: var(--bg-secondary);">
+                <h2 class="text-xl font-bold mb-4">Configurações de Conversão</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+                    <!-- Quality -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Qualidade da Imagem</label>
+                        <select id="quality" class="w-full px-4 py-2 rounded bg-gray-700 border border-gray-600 focus:border-blue-500 focus:outline-none">
+                            <option value="0.5">Baixa (menor arquivo)</option>
+                            <option value="0.8" selected>Média (recomendado)</option>
+                            <option value="1.0">Alta (maior arquivo)</option>
+                        </select>
+                    </div>
+
+                    <!-- Orientation -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Orientação</label>
+                        <select id="orientation" class="w-full px-4 py-2 rounded bg-gray-700 border border-gray-600 focus:border-blue-500 focus:outline-none">
+                            <option value="portrait">Retrato</option>
+                            <option value="landscape">Paisagem</option>
+                        </select>
+                    </div>
+
+                    <!-- Margins -->
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Margens (mm)</label>
+                        <input type="number" id="margins" value="10" min="0" max="50" class="w-full px-4 py-2 rounded bg-gray-700 border border-gray-600 focus:border-blue-500 focus:outline-none">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Preview Section -->
+        <section id="previewSection" class="mb-8 hidden">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold">Arquivos Carregados</h2>
+                <span id="fileCount" class="text-sm text-gray-400">0 arquivo(s)</span>
+            </div>
+            <div id="previewContainer" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                <!-- Preview cards will be inserted here -->
+            </div>
+        </section>
+
+        <!-- Action Buttons -->
+        <section id="actionsSection" class="mb-8 hidden">
+            <div class="flex flex-wrap gap-4 justify-center">
+                <button onclick="convertToPDF()" class="bg-green-600 hover:bg-green-700 text-white font-semibold px-8 py-3 rounded-lg transition-colors flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"></path>
+                    </svg>
+                    <span>Converter para PDF</span>
+                </button>
+                <button onclick="clearAll()" class="bg-red-600 hover:bg-red-700 text-white font-semibold px-8 py-3 rounded-lg transition-colors flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    <span>Limpar Tudo</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Info Section -->
+        <section class="rounded-lg p-6 border border-gray-700" style="background-color: var(--bg-secondary);">
+            <h3 class="text-lg font-bold mb-4">Recursos</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="flex items-start space-x-3">
+                    <svg class="w-6 h-6 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    <div>
+                        <h4 class="font-semibold">Imagens → PDF</h4>
+                        <p class="text-sm text-gray-400">JPG, PNG, WEBP</p>
+                    </div>
+                </div>
+                <div class="flex items-start space-x-3">
+                    <svg class="w-6 h-6 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    <div>
+                        <h4 class="font-semibold">Merge de PDFs</h4>
+                        <p class="text-sm text-gray-400">Combine múltiplos PDFs</p>
+                    </div>
+                </div>
+                <div class="flex items-start space-x-3">
+                    <svg class="w-6 h-6 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    <div>
+                        <h4 class="font-semibold">TXT → PDF</h4>
+                        <p class="text-sm text-gray-400">Converta texto simples</p>
+                    </div>
+                </div>
+                <div class="flex items-start space-x-3">
+                    <svg class="w-6 h-6 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    <div>
+                        <h4 class="font-semibold">Drag & Drop</h4>
+                        <p class="text-sm text-gray-400">Reordene arquivos</p>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-6 p-4 bg-blue-900 bg-opacity-30 rounded-lg border border-blue-700">
+                <p class="text-sm text-blue-300">
+                    <strong>100% Privado:</strong> Todos os arquivos são processados localmente no seu navegador. Nenhum arquivo é enviado para servidores externos.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-700 mt-12 py-6" style="background-color: var(--bg-secondary);">
+        <div class="container mx-auto px-4 text-center text-gray-400 text-sm">
+            <p>Conversor PDF - 100% Browser | Nenhum arquivo é enviado para servidores</p>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
